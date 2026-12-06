@@ -1,0 +1,14 @@
+AC	状态项	期望值	实测值	证据文件
+AC1	GET /api/public/podcast/episodes/{id}/play (external)	409 HOSTING_EXTERNAL	409 HOSTING_EXTERNAL	api/public.py:issue_play_link
+AC1	GET /api/public/podcast/episodes/{id}/audio (external)	404	404 EXTERNAL_AUDIO_HIDDEN	api/public.py:stable_audio_link
+AC1	GET /api/public/podcast/feed.xml (no platform feed configured)	404	404 FEED_NOT_CONFIGURED	api/public.py:site_feed
+AC1	GET /api/public/podcast/feed.xml (platform feed configured)	301 -> configured feed	301 https://feeds.hosting.example.test/site-09.xml	api/public.py:site_feed
+AC2	PUT /api/admin/podcast/settings/hosting (published episode without live link)	422 + episode list	422 HOSTING_SWITCH_BLOCKED missing_count=1	services/switching.py:switch_hosting_mode
+AC2	422 payload lists the blocked episode id	47bf2143-29a9-4bd5-9a4c-1e42662b765d	47bf2143-29a9-4bd5-9a4c-1e42662b765d	services/switching.py:switch_hosting_mode
+AC2	PUT .../hosting with force=true	200 changed forced=true	200 changed=True forced=True	services/switching.py:switch_hosting_mode
+AC3	site switched to external_hosted	200	200	services/switching.py:switch_hosting_mode
+AC3	play link for episode with self_hosted override	200 type=self	200 type=self	services/hosting.py:resolve_hosting
+AC3	play link for episode without override (same site)	409 HOSTING_EXTERNAL	409 HOSTING_EXTERNAL	services/hosting.py:resolve_hosting
+AC4	audit rows after two accepted switches	2	2	audit.py:write_audit
+AC4	audit row states	self_hosted->external_hosted then back	self_hosted->external_hosted | external_hosted->self_hosted	models.py:AuditLog
+AC4	final site mode	self_hosted	self_hosted	models.py:PodcastSettings
